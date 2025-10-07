@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Agendamento | ESCOLAR.COM (Versão Azul)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root{
+            --color-primary: #0b5ed7; /* Azul escuro */
+            --color-highlight: #66b2ff; /* Azul claro */
+            --color-text: #222;
+            --bg-light: #f4f8ff;
+            --card-bg: #ffffff;
+            --danger: #ff6b6b;
+        }
+        *{box-sizing:border-box}
+        body{
+            font-family:'Poppins',sans-serif;
+            margin:0;
+            padding:0;
+            background:var(--bg-light);
+            color:var(--color-text);
+        }
+        .navbar{
+            background:linear-gradient(90deg,var(--color-primary), #0a58ca);
+            padding:12px 28px;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            color:white;
+            gap:12px;
+            flex-wrap:wrap;
+        }
+        .logo{font-weight:700; font-size:1.2rem; color:white; text-decoration:none;}
+        .nav-actions{display:flex; gap:10px; align-items:center;}
+        .nav-actions button, .nav-actions a{
+            background:transparent;
+            border:1px solid rgba(255,255,255,0.18);
+            color:white;
+            padding:8px 12px;
+            border-radius:8px;
+            cursor:pointer;
+            text-decoration:none;
+            font-weight:600;
+        }
+        .nav-actions button.hidden{display:none;}
+        .container{
+            max-width:1100px;
+            margin:30px auto;
+            padding:20px;
+        }
+        h1{color:var(--color-primary); margin:0 0 18px 0; font-weight:700;}
+        .layout{
+            display:grid;
+            grid-template-columns: 1fr 360px;
+            gap:20px;
+        }
+        /* Card */
+        .card{
+            background:var(--card-bg);
+            padding:20px;
+            border-radius:12px;
+            box-shadow:0 8px 30px rgba(7, 20, 50, 0.06);
+        }
+
+        /* Progress */
+        .progress-bar{
+            display:flex;
+            gap:8px;
+            margin-bottom:18px;
+        }
+        .step-indicator{
+            flex:1; text-align:center; padding:10px 8px; border-radius:999px; background:#eef6ff; color:var(--color-primary); font-weight:600; border:1px solid #d7ebff;
+        }
+        .step-indicator.active{ background:var(--color-primary); color:white; box-shadow:0 6px 18px rgba(11,94,215,0.12); }
+
+        /* Steps */
+        .step{ display:none; }
+        .step.active{ display:block; }
+
+        label{ display:block; margin-bottom:6px; color:var(--color-primary); font-weight:600; }
+        .input-group{ margin-bottom:14px; }
+        input[type="text"], input[type="email"], input[type="password"], input[type="date"], select, input[type="number"]{
+            width:100%; padding:10px 12px; border-radius:8px; border:1px solid #d9e9ff; font-size:0.98rem; box-shadow:none;
+        }
+        input:focus, select:focus{ outline:none; border-color:var(--color-highlight); box-shadow:0 0 0 4px rgba(102,178,255,0.15); }
+
+        /* Buttons */
+        .btn{ padding:10px 14px; border-radius:8px; border:none; cursor:pointer; font-weight:700; }
+        .btn-primary{ background:var(--color-highlight); color:var(--color-primary); }
+        .btn-secondary{ background:#eef6ff; color:var(--color-primary); border:1px solid #d7ebff;}
+        .btn-ghost{ background:transparent; border:1px solid #e6eefc; color:var(--color-primary);}
+
+        .btn:disabled{ opacity:0.6; cursor:not-allowed; }
+
+        .horarios-grid{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+        .hora{ padding:8px 12px; border-radius:8px; border:1px solid var(--color-primary); background:transparent; color:var(--color-primary); cursor:pointer; min-width:120px; text-align:center; font-weight:600;}
+        .hora.ocupado{ background: #fff0f0; border-color:#ffbcbc; color:#cc3b3b; cursor:not-allowed; opacity:0.75; }
+        .hora.selected{ background:var(--color-primary); color:white; }
+
+        /* Professor area */
+        .professor-area .top{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+        table{ width:100%; border-collapse:collapse; font-size:0.95rem;}
+        table thead tr th{ text-align:left; padding:8px 10px; background:#f4faff; color:var(--color-primary); border-bottom:1px solid #e6f2ff; font-weight:700; }
+        table tbody tr td{ padding:10px; border-bottom:1px dashed #f0f6ff;}
+        .small-muted{ font-size:0.88rem; color:#6b7a9a; }
+
+        /* Right column */
+        .side-panel{ position:sticky; top:20px; display:flex; flex-direction:column; gap:12px; }
+        .side-card{ padding:14px; border-radius:10px; background:linear-gradient(180deg, #ffffff, #fbfdff); border:1px solid #eef7ff; }
+
+        /* Reservations list */
+        .reservas-list{ max-height:360px; overflow:auto; }
+        .res-item{ padding:10px; border-radius:8px; background:#f8fbff; margin-bottom:8px; border:1px solid #e6f2ff; }
+
+        /* Responsive */
+        @media (max-width:980px){
+            .layout{ grid-template-columns: 1fr; }
+            .side-panel{ position:relative; top:0; }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <a class="logo" href="#">ESCOLAR.COM</a>
+        <div class="nav-actions">
+            <button id="btn-minhas-reservas" class="hidden" title="Minhas Reservas">Minhas Reservas</button>
+            <button id="btn-area-professor">Área do Professor</button>
+            <a id="btn-dashboard" href="#" style="display:none;">Dashboard</a>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1>AGENDAMENTO ONLINE</h1>
+
+        <div class="layout">
+            <div>
+                <div class="card">
+                    <div class="progress-bar">
+                        <div class="step-indicator active" id="indicator-1">1. Tipo</div>
+                        <div class="step-indicator" id="indicator-2">2. Seleção</div>
+                        <div class="step-indicator" id="indicator-3">3. Data/Hora</div>
+                    </div>
+
+                    <div class="card-agendamento">
+                        <section class="step active" id="step-tipo">
+                            <h2>1. Selecione o Tipo</h2>
+                            <div class="input-group">
+                                <label for="tipo">Eu gostaria de agendar:</label>
+                                <select id="tipo" name="tipo">
+                                    <option value="">Selecione...</option>
+                                    <option value="professor">Professor (Orientação)</option>
+                                    <option value="recurso">Equipamento/Espaço</option>
+                                </select>
+                            </div>
+                            <div style="display:flex; gap:10px; justify-content:flex-end;">
+                                <button class="btn btn-primary btn-next">Próximo →</button>
+                            </div>
+                        </section>
+
+                        <section class="step" id="step-selecao">
+                            <h2>2. Selecione o Item / Professor</h2>
+
+                            <div class="input-group" id="group-professor" style="display:none;">
+                                <label for="professor">Professor (e Matéria):</label>
+                                <select id="professor" name="professor">
+                                    <option value="">Carregando professores...</option>
+                                </select>
+                                <div class="small-muted" style="margin-top:6px;">Selecione um professor cadastrado na área do professor.</div>
+                            </div>
+
+                            <div class="input-group" id="group-recurso" style="display:none;">
+                                <label for="recurso">Recurso ou Espaço:</label>
+                                <select id="recurso" name="recurso">
+                                    <option value="">Selecione o Recurso...</option>
+                                    <option value="tablet" data-icon="tablet-icon">Tablet (Máx. 10 disponíveis)</option>
+                                    <option value="computador" data-icon="computer-icon">Computador (Máx. 20 disponíveis)</option>
+                                    <option value="salaA101" data-icon="room-icon">Sala de Aula Multimídia (A101)</option>
+                                    <option value="salaB205" data-icon="room-icon">Sala de Reunião (B205)</option>
+                                    <option value="quadra" data-icon="sport-icon">Quadra Poliesportiva</option>
+                                </select>
+                            </div>
+
+                            <div class="input-group" id="group-quantidade" style="display:none;">
+                                <label for="quantidade">Quantidade Necessária:</label>
+                                <input type="number" id="quantidade" name="quantidade" min="1" value="1">
+                            </div>
+
+                            <div style="display:flex; justify-content:space-between;">
+                                <button class="btn btn-secondary btn-prev">← Anterior</button>
+                                <button class="btn btn-primary btn-next">Próximo →</button>
+                            </div>
+                        </section>
+
+                        <section class="step" id="step-data">
+                            <h2>3. Data e Horário</h2>
+                            <p class="data-info small-muted">Horários ocupados (vermelho) já estão reservados para o item/professor selecionado.</p>
+                            <div class="input-group">
+                                <label for="data">Data Desejada:</label>
+                                <input type="date" id="data" name="data" required>
+                            </div>
+
+                            <div class="input-group">
+                                <label>Horários Disponíveis (Clique para selecionar):</label>
+                                <div class="horarios-grid" id="horarios-grid">
+                                    <button class="hora" data-hora="09:00">09:00 - 10:00</button>
+                                    <button class="hora" data-hora="10:00">10:00 - 11:00</button>
+                                    <button class="hora" data-hora="11:00">11:00 - 12:00</button>
+                                    <button class="hora" data-hora="14:00">14:00 - 15:00</button>
+                                    <button class="hora" data-hora="15:00">15:00 - 16:00</button>
+                                    <button class="hora" data-hora="16:00">16:00 - 17:00</button>
+                                </div>
+                            </div>
+
+                            <div style="display:flex; justify-content:space-between; margin-top:12px;">
+                                <button class="btn btn-secondary btn-prev">← Anterior</button>
+                                <button class="btn btn-primary btn-confirmar">Confirmar Agendamento</button>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- Área de exibição de confirmações/feedback -->
+                <div id="feedback-area" style="margin-top:12px;"></div>
+            </div>
+
+            <!-- Coluna direita: Área do Professor + Minhas Reservas -->
+            <aside class="side-panel">
+                <div class="side-card card professor-area" id="panel-professor">
+                    <div class="top" style="align-items:center;">
+                        <div>
+                            <strong>Área do Professor</strong>
+                            <div class="small-muted">Gerencie professores e cadastre novos.</div>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom:10px;">
+                        <table id="tabela-professores">
+                            <thead>
+                                <tr><th>Nome</th><th>E-mail</th></tr>
+                            </thead>
+                            <tbody>
+                                <!-- Professores serão inseridos aqui -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <hr style="border:none;border-top:1px dashed #e9f3ff;margin:10px 0;">
+
+                    <div>
+                        <strong>Criar Novo Usuário</strong>
+                        <div class="small-muted" style="margin-bottom:8px;">Nome completo, e-mail e senha.</div>
+
+                        <div class="input-group">
+                            <label for="novo-nome">Nome Completo</label>
+                            <input type="text" id="novo-nome" placeholder="Nome completo">
+                        </div>
+                        <div class="input-group">
+                            <label for="novo-email">E-mail</label>
+                            <input type="email" id="novo-email" placeholder="email@exemplo.com">
+                        </div>
+                        <div class="input-group">
+                            <label for="novo-senha">Senha</label>
+                            <input type="password" id="novo-senha" placeholder="Senha">
+                        </div>
+
+                        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
+                            <button id="btn-criar-professor" class="btn btn-primary">Confirmar</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="side-card card" id="panel-reservas">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <strong>Minhas Reservas</strong>
+                            <div class="small-muted">Visualize reservas salvas.</div>
+                        </div>
+                        <button id="btn-limpar-reservas" class="btn btn-ghost" title="Limpar todas as reservas">Limpar</button>
+                    </div>
+
+                    <div class="reservas-list" id="lista-reservas" style="margin-top:12px;">
+                        <div class="small-muted">Nenhuma reserva ainda.</div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <script>
+        /*******************************
+         * Dados iniciais e helpers
+         *******************************/
+        const STORAGE_PROF = 'escolar_professores_v1';
+        const STORAGE_RES = 'escolar_reservas_v1';
+
+        // Ícones base64 (mantive do protótipo)
+        const icons = {
+            'professor-icon': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzQ2Njk0MSIgZD0iTTEyIDRjMi4yMSAwIDQgMS43OSA0IDRTMTQuMjEgMTIgMTIgMTJzLTQgMS43OS00IDRTOS43OSAxNiAxMiAxNnM0LTEuNzkgNC00YzAtNC40Mi0zLjU4LTgtOC04eiIvPjxwYXRoIGZpbGw9IiM0Njk0MSIgZD0iTTE5IDE4Yy0uNTEtMi4yMS0zLjQtMy40Mi03LTMuNDJzLTYuNDkgMS4yMS03IDMuNDJ2M2gxNHYtM3oiLz48L3N2Zz4=',
+            'tablet-icon': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzQ2Njk0MSIgZD0iTTE5IDBoLTE0Yy0xLjEgMC0yIC45LTIgMnYyMGMwIDEuMS45IDIgMiAyaDE0YzEuMSAwIDItLjkgMi0yVjJjMC0xLjEtLjktMi0yLTJ6bTAgMjBIMVZlMmgyMmgtMjJ2Mjl6bTAtMmgxNHYtMTJoLTIyeiIvPjxwYXRoIGZpbGw9IiM0Njk0MSIgZD0iTTE2LjUgMjFoLTRjLS4yOCAwLS41LS4yMi0uNS0uNXMuMjItLjUuNS0uNWg0YzI4IDAgLjUgLjIyLjUuNXstLjIyLjV9Ii8+PC9zdmc+',
+            'computer-icon': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzQ2Njk0MSIgZD0iTTEyIDdINC4wMDY2QzMgNCA0IDMgMCA0djE3YzAgMS4xLjkgMiAyIDJoMTl2LTRoLTZ2NGgtdjJoLTR2LTJINjJhMiAyIDAgMCAxLTIgMiAyIDIwIDAgMSAwIDIwVjVjMC0xLjEuOS0yIDItMnoiLz48L3N2Zz4=',
+            'room-icon': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzQ2Njk0MSIgZD0iTTE5IDFoLTVsLTQgNC00LTRINUM0LjQ1IDEtMiAxLjQ1LTQgMjIuOTkgMjRoMTkuMDJjLjU1IDAgMS0uNDUgMS0xdi0xOWMwLS41NS0uNDUtMS0xLTF6bS00IDdoLTJoLTJ2LTJoLTJ2Mmgwdi00aDJWM3oiLz48L3N2Zz4=',
+            'sport-icon': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzQ2Njk0MSIgZD0iTTE2IDguNWwtNCA0LTQgNC0yIDJzMS41IDQuMjMgNSA0LjI2IDUtNC42MyA1LTQuNjNsLTIuNSA1LjMzLTItMi4yNWMtLjc4LS45Mi0xLjg0LS4yNy0xLjA3LjY0bDIuMzMgMi43OGMuODcgMS4wNCAyLjMtLjEzIDEuNTktMS4wNmw1LTUuNzVjLS42OC0uNDgtMS40NC0uNjctMi4xNS0uNjZ6bS04IDkuNUg2VjE2aDJ2Mm0tMi02SDNWMTJoMi0yem0wIDJoLTJ2LTJIM3Yyem00IDBoLTJ2LTJoMnYyem00IDBoLTJ2LTJoMnYyem0wLTJIMTJWMTJoMnYyeiIvPjwvc3ZnPg=='
+        };
+
+        // Horários fixos do grid
+        const HORARIOS = ['09:00','10:00','11:00','14:00','15:00','16:00'];
+
+        // Função para gerar id simples
+        const makeId = () => 'id_' + Date.now() + '_' + Math.floor(Math.random()*9000);
+
+        /*******************************
+         * Estado em memória
+         *******************************/
+        let professores = [];
+        let reservas = [];
+
+        /*******************************
+         * Elementos DOM
+         *******************************/
+        const tipoSelect = document.getElementById('tipo');
+        const groupProfessor = document.getElementById('group-professor');
+        const groupRecurso = document.getElementById('group-recurso');
+        const groupQuantidade = document.getElementById('group-quantidade');
+        const selectProfessor = document.getElementById('professor');
+        const selectRecurso = document.getElementById('recurso');
+        const indicadores = document.querySelectorAll('.step-indicator');
+
+        const steps = Array.from(document.querySelectorAll('.step'));
+        let currentStep = 0;
+
+        const btnNexts = document.querySelectorAll('.btn-next');
+        const btnPrevs = document.querySelectorAll('.btn-prev');
+        const btnConfirmar = document.querySelector('.btn-confirmar');
+
+        const dataInput = document.getElementById('data');
+        const horariosGrid = document.getElementById('horarios-grid');
+
+        const tabelaProfBody = document.querySelector('#tabela-professores tbody');
+        const btnCriarProfessor = document.getElementById('btn-criar-professor');
+        const inpNome = document.getElementById('novo-nome');
+        const inpEmail = document.getElementById('novo-email');
+        const inpSenha = document.getElementById('novo-senha');
+
+        const panelProfessor = document.getElementById('panel-professor');
+        const btnAreaProfessor = document.getElementById('btn-area-professor');
+        const btnMinhasReservas = document.getElementById('btn-minhas-reservas');
+        const listaReservas = document.getElementById('lista-reservas');
+        const btnLimparReservas = document.getElementById('btn-limpar-reservas');
+        const feedbackArea = document.getElementById('feedback-area');
+
+        /*******************************
+         * Inicialização (load do localStorage)
+         *******************************/
+        function loadFromStorage(){
+            const rawP = localStorage.getItem(STORAGE_PROF);
+            const rawR = localStorage.getItem(STORAGE_RES);
+            try {
+                professores = rawP ? JSON.parse(rawP) : [];
+            } catch(e){
+                professores = [];
+            }
+            try {
+                reservas = rawR ? JSON.parse(rawR) : [];
+            } catch(e){
+                reservas = [];
+            }
+        }
+
+        function saveProfessores(){
+            localStorage.setItem(STORAGE_PROF, JSON.stringify(professores));
+        }
+        function saveReservas(){
+            localStorage.setItem(STORAGE_RES, JSON.stringify(reservas));
+        }
+
+        // Seed inicial (se não houver professores, cria alguns de exemplo)
+        function seedIfEmpty(){
+            if (professores.length === 0){
+                professores.push({ id: makeId(), nome: 'Dr. Elena Torres (Biologia)', email: 'elena@escolar.com', senha: ''});
+                professores.push({ id: makeId(), nome: 'Prof. Marcos Silva (Matemática)', email: 'marcos@escolar.com', senha: ''});
+                professores.push({ id: makeId(), nome: 'Dra. Ana Costa (História)', email: 'ana@escolar.com', senha: ''});
+                saveProfessores();
+            }
+        }
+
+        /*******************************
+         * Renderers
+         *******************************/
+        function renderTabelaProfessores(){
+            tabelaProfBody.innerHTML = '';
+            if (professores.length === 0){
+                tabelaProfBody.innerHTML = '<tr><td colspan="2" class="small-muted">Nenhum professor cadastrado.</td></tr>';
+                return;
+            }
+            for (const prof of professores){
+                const tr = document.createElement('tr');
+                const tdNome = document.createElement('td');
+                const tdEmail = document.createElement('td');
+                tdNome.textContent = prof.nome;
+                tdEmail.textContent = prof.email;
+                tr.appendChild(tdNome);
+                tr.appendChild(tdEmail);
+                tabelaProfBody.appendChild(tr);
+            }
+        }
+
+        function renderProfessorSelect(){
+            // Popula o select de professores com os professores do storage
+            selectProfessor.innerHTML = '<option value="">Selecione o Professor...</option>';
+            for (const prof of professores){
+                const opt = document.createElement('option');
+                opt.value = prof.id;
+                opt.textContent = prof.nome;
+                opt.setAttribute('data-icon','professor-icon');
+                selectProfessor.appendChild(opt);
+            }
+        }
+
+        function renderReservasList(){
+            listaReservas.innerHTML = '';
+            if (reservas.length === 0){
+                listaReservas.innerHTML = '<div class="small-muted">Nenhuma reserva ainda.</div>';
+                btnMinhasReservas.classList.add('hidden');
+                return;
+            }
+            // Mostrar botão "Minhas Reservas"
+            btnMinhasReservas.classList.remove('hidden');
+
+            // ordenar por data/hora desc
+            const sorted = reservas.slice().sort((a,b)=> new Date(b.createdAt) - new Date(a.createdAt));
+            for (const r of sorted){
+                const div = document.createElement('div');
+                div.className = 'res-item';
+                let nomeItem = r.tipo === 'professor' ? (professores.find(p=>p.id===r.itemId)?.nome || '(Professor removido)') : r.itemName;
+                div.innerHTML = `<strong>${nomeItem}</strong>
+                                <div class="small-muted">${r.tipo === 'professor' ? 'Professor' : 'Recurso'} • ${r.data} • ${r.hora}${r.quantidade? ' • qty: ' + r.quantidade : ''}</div>
+                                <div style="margin-top:6px; font-size:0.86rem; color:#4b556a;">ID: ${r.id}</div>`;
+                listaReservas.appendChild(div);
+            }
+        }
+
+        /*******************************
+         * UI e Navegação entre passos
+         *******************************/
+        function showStep(index){
+            steps.forEach((s,i)=> s.classList.toggle('active', i===index));
+            indicadores.forEach((ind,i)=> ind.classList.toggle('active', i===index));
+            currentStep = index;
+            // Quando for para step 3, atualize disponibilidade
+            if (index === 2) updateDisponibilidade();
+        }
+
+        btnNexts.forEach(btn=>{
+            btn.addEventListener('click', ()=>{
+                if (currentStep === 0){
+                    if (!tipoSelect.value){
+                        alert('Por favor, selecione se deseja agendar um Professor ou Recurso.');
+                        return;
+                    }
+                } else if (currentStep === 1){
+                    const tipo = tipoSelect.value;
+                    if (tipo === 'professor' && !selectProfessor.value){
+                        alert('Por favor, selecione um professor para avançar.');
+                        return;
+                    }
+                    if (tipo === 'recurso' && !selectRecurso.value){
+                        alert('Por favor, selecione um recurso para avançar.');
+                        return;
+                    }
+                }
+                if (currentStep < steps.length -1) showStep(currentStep + 1);
+            });
+        });
+
+        btnPrevs.forEach(btn=>{
+            btn.addEventListener('click', ()=>{
+                if (currentStep > 0) showStep(currentStep - 1);
+            });
+        });
+
+        // Troca entre professor e recurso
+        tipoSelect.addEventListener('change', ()=>{
+            groupProfessor.style.display = 'none';
+            groupRecurso.style.display = 'none';
+            groupQuantidade.style.display = 'none';
+            // Remove seleção anterior de horário
+            document.querySelectorAll('.horarios-grid .hora').forEach(h => h.classList.remove('selected'));
+            if (tipoSelect.value === 'professor'){
+                groupProfessor.style.display = 'block';
+            } else if (tipoSelect.value === 'recurso'){
+                groupRecurso.style.display = 'block';
+                // ativa quantidade dependendo do recurso selecionado
+                if (['tablet','computador'].includes(selectRecurso.value)) groupQuantidade.style.display = 'block';
+            }
+        });
+
+        // Quando recurso muda, decidir se mostra quantidade
+        selectRecurso.addEventListener('change', ()=>{
+            if (['tablet','computador'].includes(selectRecurso.value)){
+                groupQuantidade.style.display = 'block';
+            } else {
+                groupQuantidade.style.display = 'none';
+            }
+        });
+
+        /*******************************
+         * Horários: selecionar e marcar ocupados
+         *******************************/
+        function clearHoraSelection(){
+            document.querySelectorAll('.horarios-grid .hora').forEach(btn => btn.classList.remove('selected'));
+        }
+
+        function attachHoraListeners(){
+            document.querySelectorAll('.horarios-grid .hora').forEach(horaButton => {
+                horaButton.onclick = function(){
+                    if (this.classList.contains('ocupado')) return;
+                    document.querySelectorAll('.horarios-grid .hora').forEach(btn=>btn.classList.remove('selected'));
+                    this.classList.add('selected');
+                };
+            });
+        }
+
+        attachHoraListeners();
+
+        // Marca horários como ocupados com base nas reservas
+        function updateDisponibilidade(){
+            // Primeira limpa todas as ocupações
+            const date = dataInput.value;
+            const tipo = tipoSelect.value;
+            const itemId = tipo === 'professor' ? selectProfessor.value : selectRecurso.value;
+
+            document.querySelectorAll('.horarios-grid .hora').forEach(btn=>{
+                btn.classList.remove('ocupado');
+                btn.disabled = false;
+            });
+
+            if (!date || !tipo || !itemId) return;
+
+            // achar reservas que conflitam (mesma data, mesmo item ou mesmo recurso)
+            const conflitos = reservas.filter(r => r.data === date && r.tipo === tipo && (
+                (tipo === 'professor' && r.itemId === itemId) ||
+                (tipo === 'recurso' && r.itemId === itemId)
+            ));
+            // marcar
+            conflitos.forEach(r=>{
+                const btn = document.querySelector(`.horarios-grid .hora[data-hora="${r.hora}"]`);
+                if (btn){
+                    btn.classList.add('ocupado');
+                    btn.classList.remove('selected');
+                }
+            });
+        }
+
+        // Atualiza disponibilidade quando data ou item/professor muda
+        dataInput.addEventListener('change', updateDisponibilidade);
+        selectProfessor.addEventListener('change', updateDisponibilidade);
+        selectRecurso.addEventListener('change', updateDisponibilidade);
+
+        /*******************************
+         * Confirmação de agendamento
+         *******************************/
+        btnConfirmar.addEventListener('click', ()=>{
+            const data = dataInput.value;
+            const horaEl = document.querySelector('.horarios-grid .hora.selected');
+            if (!data || !horaEl){
+                alert('Por favor, selecione uma data e um horário disponível.');
+                return;
+            }
+            const hora = horaEl.getAttribute('data-hora');
+            const tipo = tipoSelect.value;
+            let itemId = null;
+            let itemName = '';
+            let quantidade = null;
+
+            if (tipo === 'professor'){
+                itemId = selectProfessor.value;
+                if (!itemId){
+                    alert('Selecione um professor.');
+                    return;
+                }
+                itemName = professores.find(p => p.id === itemId)?.nome || '(Professor)';
+            } else {
+                itemId = selectRecurso.value;
+                itemName = selectRecurso.options[selectRecurso.selectedIndex].text;
+                if (groupQuantidade.style.display === 'block'){
+                    quantidade = document.getElementById('quantidade').value || 1;
+                }
+            }
+
+            // Verifica se já há reserva conflitante (última checagem)
+            const conflito = reservas.find(r => r.tipo === tipo && r.data === data && r.hora === hora && r.itemId === itemId);
+            if (conflito){
+                alert('Ops — esse horário já foi reservado. Atualizei a disponibilidade, por favor escolha outro horário.');
+                updateDisponibilidade();
+                return;
+            }
+
+            // Criar reserva
+            const novaReserva = {
+                id: makeId(),
+                tipo,
+                itemId,
+                itemName,
+                data,
+                hora,
+                quantidade,
+                createdAt: new Date().toISOString()
+            };
+            reservas.push(novaReserva);
+            saveReservas();
+
+            // Mostrar confirmação (alert + área de feedback)
+            const resumo = `Agendamento confirmado: ${itemName} — ${data} às ${hora}${quantidade? ' • Quantidade: ' + quantidade : ''}`;
+            alert('SUCESSO! ' + resumo + '\n\n[Esta é uma simulação para seu TCC — dados salvos no armazenamento local do navegador.]');
+
+            feedbackArea.innerHTML = `<div class="card" style="margin-top:12px; padding:12px; background:linear-gradient(90deg,#e8f2ff,#f8fbff); border-radius:10px;">
+                <strong>Confirmação:</strong>
+                <div style="margin-top:6px;">${resumo}</div>
+                <div class="small-muted" style="margin-top:8px;">ID: ${novaReserva.id}</div>
+            </div>`;
+
+            // Atualizar lista de reservas + liberar botão
+            renderReservasList();
+
+            // Resetar formulário e voltar ao início
+            resetToStart();
+        });
+
+        function resetToStart(){
+            // limpa seleção
+            tipoSelect.value = '';
+            groupProfessor.style.display = 'none';
+            groupRecurso.style.display = 'none';
+            groupQuantidade.style.display = 'none';
+            selectProfessor.value = '';
+            selectRecurso.value = '';
+            document.getElementById('quantidade').value = 1;
+            dataInput.value = '';
+            clearHoraSelection();
+            // atualizar disponibilidade
+            updateDisponibilidade();
+            // voltar ao passo 0
+            showStep(0);
+        }
+
+        /*******************************
+         * Criar professor (área do professor)
+         *******************************/
+        btnCriarProfessor.addEventListener('click', ()=>{
+            const nome = inpNome.value && inpNome.value.trim();
+            const email = inpEmail.value && inpEmail.value.trim();
+            const senha = inpSenha.value && inpSenha.value.trim();
+
+            if (!nome || !email || !senha){
+                alert('Por favor, preencha nome, e-mail e senha para criar o usuário.');
+                return;
+            }
+
+            // cria novo objeto e salva
+            const novo = { id: makeId(), nome, email, senha };
+            professores.push(novo);
+            saveProfessores();
+            renderTabelaProfessores();
+            renderProfessorSelect();
+
+            // Limpa form
+            inpNome.value = '';
+            inpEmail.value = '';
+            inpSenha.value = '';
+            alert('Professor adicionado com sucesso! A lista foi atualizada.');
+        });
+
+        /*******************************
+         * Botões da interface (Área do Professor, Minhas Reservas)
+         *******************************/
+        btnAreaProfessor.addEventListener('click', ()=>{
+            // rolar até o painel do professor (simples UX)
+            panelProfessor.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        btnMinhasReservas.addEventListener('click', ()=>{
+            listaReservas.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        btnLimparReservas.addEventListener('click', ()=>{
+            if (!confirm('Deseja realmente remover todas as reservas salvas localmente?')) return;
+            reservas = [];
+            saveReservas();
+            renderReservasList();
+            feedbackArea.innerHTML = '<div class="small-muted">Reservas limpas.</div>';
+        });
+
+        /*******************************
+         * Inicializa tudo
+         *******************************/
+        function init(){
+            loadFromStorage();
+            seedIfEmpty();
+            renderTabelaProfessores();
+            renderProfessorSelect();
+            renderReservasList();
+            attachHoraListeners();
+            // Se já tiver reservas, exibir botão
+            if (reservas.length > 0) btnMinhasReservas.classList.remove('hidden');
+
+            // atualizar disponibilidade se algo já estiver selecionado
+            updateDisponibilidade();
+        }
+
+        init();
+
+        // Forçar re-render sempre que localStorage for alterado em outra aba (opcional)
+        window.addEventListener('storage', (e)=>{
+            if (e.key === STORAGE_PROF || e.key === STORAGE_RES){
+                loadFromStorage();
+                renderTabelaProfessores();
+                renderProfessorSelect();
+                renderReservasList();
+                updateDisponibilidade();
+            }
+        });
+    </script>
+</body>
+</html>
